@@ -1,83 +1,59 @@
-# Cấu trúc thư mục Backend
+# Backend Reference
 
-Backend được xây dựng bằng **Node.js** và **ExpressJS**, áp dụng kiến trúc MVC kết hợp với các dịch vụ truyền dữ liệu thời gian thực qua MQTT và WebSocket.
+The backend is built with **Node.js**, **Express**, **Mongoose**, **Socket.IO**, and **MQTT.js**, following an MVC-inspired structure with dedicated service modules.
 
-## Cây thư mục
+## Directory Structure
 
-```bash
+```text
 backend/
 ├── src/
 │   ├── config/
-│   │   └── services.js             # Kết nối Azure Cosmos DB & MQTT Broker
+│   │   └── services.js             # MongoDB & MQTT connection configuration
 │   ├── controllers/
-│   │   ├── authController.js       # Xử lý Đăng ký / Đăng nhập
-│   │   ├── farmController.js       # Xử lý Cảm biến, Máy bơm, Ngưỡng & Lịch sử
-│   │   └── chatbotController.js    # Xử lý Chatbot Gemini AI
+│   │   ├── authController.js       # Registration, OTP verification, login
+│   │   ├── farmController.js       # Sensor data, pump control, settings, logs
+│   │   └── chatbotController.js    # Gemini AI chatbot endpoint
 │   ├── middlewares/
-│   │   └── authMiddleware.js       # Xác thực JWT Token & Xử lý lỗi
+│   │   └── authMiddleware.js       # JWT verification middleware
 │   ├── models/
-│   │   ├── User.js                 # Schema Người dùng
-│   │   ├── SensorData.js           # Schema Chỉ số cảm biến
-│   │   └── WateringLog.js          # Schema Lịch sử tưới & Cấu hình ngưỡng
+│   │   ├── sensorData.js           # Sensor telemetry schema
+│   │   ├── settings.js             # Watering mode & threshold schema
+│   │   ├── user.js                 # User & OTP schema
+│   │   └── wateringLog.js          # Pump & watering history schema
 │   ├── routes/
-│   │   ├── authRoutes.js           # Route xác thực
-│   │   ├── farmRoutes.js           # Route quản lý trạm SmartFarm
-│   │   └── chatbotRoutes.js        # Route Chatbot
+│   │   ├── authRoutes.js           # /api/auth/*
+│   │   ├── farmRoutes.js           # /api/farm/*
+│   │   └── chatbotRoutes.js        # /api/chatbot/*
 │   └── services/
-│       ├── socketService.js        # Phát WebSockets Realtime xuống Web
-│       ├── emailService.js         # Gửi Email cảnh báo (Nodemailer)
-│       └── geminiService.js        # Gọi Google Gemini AI API
-├── .env
+│       ├── chatPolicy.js           # Chatbot guardrails & policy helpers
+│       ├── emailService.js         # Nodemailer OTP & low-water alerts
+│       ├── geminiService.js        # Google Gemini AI integration
+│       ├── mqttService.js          # MQTT pub/sub & auto-watering cycle
+│       └── services.js             # Shared service helpers
+├── mockESP32.js                    # Local ESP32 MQTT simulator
 ├── package.json
-└── server.js                       # Điểm khởi chạy duy nhất (Express + Socket.io)
+└── server.js                       # Express + Socket.IO entry point
 ```
 
-## Chi tiết các tệp
+## Environment Variables
 
-### 1. Tệp cấu hình gốc
+Configure these in `backend/.env`:
 
-- `server.js`: Khởi tạo HTTP Server, tích hợp Socket.io, lắng nghe cổng `5000` và kết nối Azure Cosmos DB.
-- `package.json`: Khai báo các thư viện Backend như Express, Mongoose, MQTT, Socket.io, Nodemailer, Gemini, JWT và Bcrypt.
-- `.env`: Lưu các biến môi trường bảo mật như URI cơ sở dữ liệu, JWT Secret, MQTT Broker, mật khẩu ứng dụng Google và Gemini API Key.
-- `.gitignore`: Loại bỏ `node_modules` và `.env` khỏi Git.
-- `README.md`: Hướng dẫn cấu hình môi trường và chạy Backend Server.
+| Variable | Description |
+| :--- | :--- |
+| `PORT` | HTTP server port (default: `5000`) |
+| `MONGODB_URI` | MongoDB connection string |
+| `JWT_SECRET` | Secret key for signing JWTs |
+| `CLIENT_URL` / `CORS_ORIGINS` | Allowed frontend origin(s), comma-separated |
+| `MQTT_BROKER_URL` | MQTT broker URL |
+| `MQTT_USERNAME` / `MQTT_PASSWORD` | MQTT broker credentials (if required) |
+| `EMAIL_USER` / `EMAIL_PASS` | SMTP credentials for OTP & alert emails |
+| `GEMINI_API_KEY` | Google Gemini API key for the chatbot |
 
-### 2. Thư mục `src/`
+## API & Real-Time Overview
 
-- `app.js`: Khởi tạo ứng dụng Express, cấu hình CORS và JSON Parser, sau đó gắn các tuyến API `/api/...`.
-
-### 3. Thư mục `src/config/`
-
-- `db.js`: Thiết lập kết nối Node.js với Azure Cosmos DB thông qua Mongoose.
-- `mqtt.js`: Khởi tạo MQTT Client để trao đổi tin nhắn với ESP32 qua HiveMQ hoặc EMQX.
-
-### 4. Thư mục `src/models/`
-
-- `User.js`: Mô hình người dùng gồm họ tên, email, tên đăng nhập và mật khẩu đã băm.
-- `SensorData.js`: Lưu độ ẩm đất, nhiệt độ, độ ẩm không khí, ánh sáng, mực nước và thời gian đo.
-- `WateringLog.js`: Lưu thời gian tưới, thời lượng, chế độ, độ ẩm trước tưới và nguyên nhân kích hoạt.
-- `Settings.js`: Lưu các ngưỡng bật/tắt bơm, giới hạn nhiệt độ và thời gian tưới.
-
-### 5. Thư mục `src/controllers/`
-
-- `authController.js`: Xử lý đăng ký bằng Bcrypt và đăng nhập bằng JWT.
-- `sensorController.js`: Lấy chỉ số mới nhất hoặc dữ liệu chuỗi thời gian để hiển thị biểu đồ.
-- `pumpController.js`: Xử lý lệnh bật/tắt bơm thủ công và cập nhật ngưỡng tưới.
-- `historyController.js`: Truy vấn nhật ký tưới theo ngày và tính toán thống kê.
-- `chatbotController.js`: Nhận câu hỏi từ người dùng và trả lời thông qua Gemini AI.
-
-### 6. Thư mục `src/middlewares/`
-
-- `authMiddleware.js`: Xác thực JWT trước khi cho phép truy cập API cần bảo vệ.
-- `errorMiddleware.js`: Chuẩn hóa và trả về phản hồi khi API phát sinh lỗi.
-
-### 7. Thư mục `src/routes/`
-
-Mỗi tệp route ánh xạ một nhóm endpoint đến controller tương ứng: xác thực, cảm biến, máy bơm, lịch sử và chatbot.
-
-### 8. Thư mục `src/services/`
-
-- `mqttService.js`: Gửi và nhận dữ liệu giữa Backend và ESP32.
-- `socketService.js`: Phát sự kiện cập nhật cảm biến theo thời gian thực đến Frontend.
-- `emailService.js`: Gửi email, chẳng hạn như thông báo hoặc xác nhận tài khoản.
-- `geminiService.js`: Đóng gói việc gọi Gemini AI cho chức năng chatbot
+- **Health:** `GET /api/health` — Reports MongoDB and MQTT connection status (`503` if DB is disconnected).
+- **Auth (`/api/auth`):** `POST /register`, `POST /verify-otp`, `POST /login`.
+- **Farm (`/api/farm`, JWT-protected):** Sensor readings, `Settings` thresholds/mode, `MANUAL` pump control, and watering logs.
+- **Chatbot (`/api/chatbot`, JWT-protected):** `POST /ask` — Context-aware plant-care Q&A.
+- **Socket.IO:** Authenticated via JWT in the handshake; emits real-time sensor and watering log updates to connected clients.

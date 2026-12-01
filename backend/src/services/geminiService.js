@@ -23,9 +23,7 @@ async function askGemini(message, contextData, history = []) {
   const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
   // 3. Cấu hình chuyển tiếp request qua Cloudflare Worker Proxy (Tránh chặn IP Azure eastasia)
-  const requestOptions = {
-    baseUrl: process.env.GEMINI_PROXY_URL || 'https://gemini-proxy.nguyennamviet1210.workers.dev',
-  };
+  const requestOptions = {};
 
   // 4. Khởi tạo Model Guardrail để phân loại câu hỏi (Structured JSON Output)
   const guard = client.getGenerativeModel(
